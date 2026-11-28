@@ -1,0 +1,14 @@
+{
+  "name": "cubing-skills",
+  "owner": { "name": "CristCuber", "url": "https://github.com/CristCuber" },
+  "metadata": { "description": "Claude skills for speedcubing videos" },
+  "plugins": [
+    {
+      "name": "solve-timer-overlay",
+      "source": "./",
+      "description": "Solve-timer motion graphics for speedcubing competition footage (timer, BLD splits, Ao5/Mo3, end screen, thumbnail).",
+      "version": "1.0.0",
+      "category": "media"
+    }
+  ]
+}

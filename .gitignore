@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+out/
+build/
+*.mov
+*.MOV
+*.mp4
+public/fonts/
+*.ttf
+*.otf

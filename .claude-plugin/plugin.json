@@ -1,0 +1,10 @@
+{
+  "name": "solve-timer-overlay",
+  "version": "1.0.0",
+  "description": "Solve-timer motion graphics for speedcubing competition footage: running timer, BLD memo/execution splits, +2/DNF, Ao5/Mo3/Bo3 results, end screen and a YouTube thumbnail, without touching the HDR picture.",
+  "author": { "name": "CristCuber", "url": "https://github.com/CristCuber" },
+  "homepage": "https://github.com/CristCuber/solve-timer-overlay",
+  "repository": "https://github.com/CristCuber/solve-timer-overlay",
+  "license": "MIT",
+  "keywords": ["speedcubing", "rubiks-cube", "wca", "remotion", "video", "motion-graphics"]
+}

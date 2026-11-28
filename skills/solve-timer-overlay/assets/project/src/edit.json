@@ -1,0 +1,28 @@
+{
+  "event": "3x3 Blindfolded",
+  "event_id": "333bf",
+  "format": "single",
+  "size": [
+    1920,
+    1080
+  ],
+  "segments": [
+    {
+      "src": "IMG_7493.MOV",
+      "in": 0,
+      "out": 58.62
+    }
+  ],
+  "attempts": [
+    {
+      "segment": 0,
+      "start": 4.45,
+      "blind": 27.0,
+      "end": 54.55,
+      "time": 49.9,
+      "penalty": null
+    }
+  ],
+  "endscreen": "EndScreen.mp4",
+  "xfade_frames": 45
+}
