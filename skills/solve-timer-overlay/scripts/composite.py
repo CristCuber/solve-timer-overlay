@@ -269,12 +269,15 @@ def main():
     sp = Space(mode, w, h)
     convs = [Converter(i, sp) for i in infos]
     print(f'output space: {mode}; segments exact copy: {[c.exact for c in convs]}', flush=True)
-    for k, a in enumerate(edit['attempts']):  # result / final cards need time on screen after the stop
-        need = 6.0 if (len(edit['attempts']) > 1 and k == len(edit['attempts']) - 1) else 4.0
+    n = len(edit['attempts'])
+    for k, a in enumerate(edit['attempts']):  # cards need time on screen after the stop
+        # single: result card; multi: no per-attempt cards, only the round toast 0.6 s after the last stop
+        need = 4.0 if n == 1 else 3.5 if k == n - 1 else 1.5
         left = edit['segments'][a['segment']]['out'] - a['end']
         if left < need:
-            print(f'WARNING attempt {k + 1}: only {left:.1f}s after the stop (want >= {need:.0f}s); '
-                  f'its card{" and the final card" if need == 6 else ""} will be cut short', flush=True)
+            what = 'its result card' if n == 1 else 'the round toast' if k == n - 1 else 'the SOLVED readout'
+            print(f'WARNING attempt {k + 1}: only {left:.1f}s after the stop (want >= {need:.1f}s); '
+                  f'{what} will be cut short', flush=True)
     if args.still:
         return stills(project, edit, sp, convs, args.still)
     if not args.output:

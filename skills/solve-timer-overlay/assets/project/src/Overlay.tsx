@@ -10,7 +10,7 @@ const MEMO = '#3BA7FF', EXEC = '#FF8A1F', SOLVE = '#3BA7FF', DONE = '#2EE59D', D
 const glass: React.CSSProperties = {background: 'rgba(8,12,22,.8)'};
 const MULTI = ATTEMPTS.length > 1;
 const LAST = ATTEMPTS[ATTEMPTS.length - 1];
-const SUMMARY_AT = LAST ? LAST.end + 3.0 : Infinity; // final average card after the last result card
+const SUMMARY_AT = LAST ? LAST.end + 0.6 : Infinity; // round toast (average/mean/best), shortly after the last stop. Multi-attempt rounds have no per-attempt result cards: the user reads each time on the timer and the results list
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 
@@ -23,6 +23,21 @@ const usePop = (at: number, damping = 13) => {
 
 const resultColor = (a: Attempt) => (a.result == null ? DNF : DONE);
 const resultText = (a: Attempt) => (a.penalty === '+2' ? `${fmtResult(a.result)}+` : fmtResult(a.result));
+
+// Renders every candidate string in one grid cell and shows only `show`, so the cell is always as wide
+// as the widest candidate: the box size is decided up front and never changes as digits are added.
+const Fixed: React.FC<{items: string[]; show: string; style?: React.CSSProperties}> = ({items, show, style}) => (
+  <span style={{display: 'inline-grid', justifyItems: 'end', ...style}}>
+    {[...new Set([...items, show])].map((x) => (
+      <span key={x} style={{gridArea: '1 / 1', visibility: x === show ? 'visible' : 'hidden'}}>{x}</span>
+    ))}
+  </span>
+);
+// every reading the clock can show in this video: the running time never has more digits than the final reading
+const CLOCKS = ATTEMPTS.flatMap((a) => [fmt(a.raw), resultText(a), fmt(Math.floor(a.raw))]);
+const PHASES = ['READY', 'SOLVING', 'MEMO', 'EXECUTION', 'SOLVED', 'DNF'].filter((x) =>
+  ATTEMPTS.some((a) => x === 'READY' || x === 'SOLVED' || (x === 'DNF' ? a.result == null : x === 'SOLVING' ? !a.bld : a.bld)));
+const ATTEMPT_LABELS = ATTEMPTS.map((a) => `ATTEMPT ${a.i + 1}/${ATTEMPTS.length}`);
 
 // ---------- running timer (top right) ----------
 const Timer: React.FC<{t: number; a: Attempt}> = ({t, a}) => {
@@ -38,20 +53,21 @@ const Timer: React.FC<{t: number; a: Attempt}> = ({t, a}) => {
   // the clock shows the stackmat reading while running, then the official result (+2 / DNF)
   const clock = done ? resultText(a) : fmt(el);
   return (
-    <div style={{position: 'absolute', top: 61, right: 61, padding: '21px 35px 25px', minWidth: 326, borderRadius: 23, ...glass,
+    <div style={{position: 'absolute', top: 61, right: 61, padding: '21px 35px 25px', borderRadius: 23, ...glass,
       border: `3px solid ${done ? col : 'rgba(255,255,255,.12)'}`, textAlign: 'right',
       boxShadow: done ? `0 0 ${58 * glow}px ${col}66` : 'none',
       opacity: intro, transform: `translateY(${(1 - intro) * -30}px)`}}>
       <div style={{fontSize: 22, fontWeight: 500, letterSpacing: 5, display: 'flex', justifyContent: MULTI ? 'space-between' : 'flex-end', alignItems: 'center', gap: 24}}>
-        {MULTI && <span style={{color: IDLE}}>{`ATTEMPT ${a.i + 1}/${ATTEMPTS.length}`}</span>}
+        {MULTI && <Fixed items={ATTEMPT_LABELS} show={ATTEMPT_LABELS[a.i]} style={{color: IDLE, justifyItems: 'start'}} />}
         <span style={{color: col, display: 'flex', alignItems: 'center', gap: 12}}>
           <span style={{width: 15, height: 15, borderRadius: '50%', background: col, opacity: pulse}} />
-          {phase}
+          <Fixed items={PHASES} show={phase} />
         </span>
       </div>
       <div style={{display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 24, marginTop: 8}}>
-        <EventIcon src={ICON} size={80} color="rgba(255,255,255,.88)" />
-        <div style={{fontSize: 104, fontWeight: 700, color: done && a.result == null ? DNF : '#fff', lineHeight: 1, fontVariantNumeric: 'tabular-nums'}}>{clock}</div>
+        <div style={{fontSize: 104, fontWeight: 700, color: done && a.result == null ? DNF : '#fff', lineHeight: 1, fontVariantNumeric: 'tabular-nums'}}>
+          <Fixed items={CLOCKS} show={clock} />
+        </div>
       </div>
       {a.bld && (
         <div style={{height: 10, marginTop: 19, borderRadius: 10, background: 'rgba(255,255,255,.12)', overflow: 'hidden', display: 'flex'}}>
@@ -105,11 +121,13 @@ const Results: React.FC<{t: number}> = ({t}) => {
 };
 
 // ---------- big announcement card (lower left) ----------
-const Card: React.FC<{t: number; from: number; to: number; color: string; icon: React.ReactNode; title: string; value: number | null; suffix?: string; sub: React.ReactNode}> = ({t, from, to, color, icon, title, value, suffix = '', sub}) => {
-  const p = usePop(from);
-  const out = interpolate(t, [to - 0.3, to], [1, 0], clamp);
+const Card: React.FC<{t: number; from: number; to: number; color: string; icon: React.ReactNode; title: string; value: number | null; suffix?: string; sub: React.ReactNode; swapIn?: boolean; swapOut?: boolean; countFrom?: number}> = ({t, from, to, color, icon, title, value, suffix = '', sub, swapIn = false, swapOut = false, countFrom}) => {
+  // swapIn/swapOut: this card replaces (or is replaced by) another in the same spot, so no pop-in / fade-out
+  const pop = usePop(from);
+  const p = swapIn ? 1 : pop;
+  const out = swapOut ? 1 : interpolate(t, [to - 0.3, to], [1, 0], clamp);
   if (t < from || t > to) return null;
-  const shine = interpolate(t - from, [0.25, 1.35], [-100, 100], clamp);
+  const shine = swapIn ? 100 : interpolate(t - from, [0.25, 1.35], [-100, 100], clamp);
   // count-up of the big number during the first 0.6 s
   const k = interpolate(t - from, [0, 0.6], [0.55, 1], {...clamp, easing: (x) => 1 - Math.pow(1 - x, 3)});
   return (
@@ -121,7 +139,7 @@ const Card: React.FC<{t: number; from: number; to: number; color: string; icon: 
         <svg viewBox="0 0 24 24" width={42} height={42} fill="none" stroke="currentColor" strokeWidth={2}>{icon}</svg>{title}
       </div>
       <div style={{fontSize: 138, fontWeight: 700, color: value == null ? DNF : '#fff', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums'}}>
-        {value == null ? 'DNF' : fmt(value * k) + suffix}
+        {value == null ? 'DNF' : fmt(countFrom != null ? countFrom + (value - countFrom) * (k - 0.55) / 0.45 : value * k) + suffix}
         {value != null && <small style={{fontSize: 54, fontWeight: 500, opacity: 0.75, marginLeft: 12}}>วินาที</small>}
       </div>
       <div style={{fontSize: 27, fontWeight: 300, color: '#c5d0de', marginTop: 6}}>{sub}</div>
@@ -136,7 +154,7 @@ const b = (x: string) => <b style={{color: '#fff', fontWeight: 700}}>{x}</b>;
 
 const AttemptGraphics: React.FC<{t: number; a: Attempt}> = ({t, a}) => {
   const isLast = a.i === ATTEMPTS.length - 1;
-  const resultTo = MULTI && isLast ? SUMMARY_AT - 0.05 : 1e9;
+  const resultTo = MULTI && isLast ? SUMMARY_AT : 1e9; // the summary card takes over in the same spot
   const penaltyNote = a.penalty === '+2' ? <> (เวลาจริง {fmt(a.raw)} + ปรับ 2 วินาที)</> : a.penalty === 'DNF' ? <> · ไม่นับเวลา (DNF)</> : null;
   return (
     <>
@@ -151,11 +169,11 @@ const AttemptGraphics: React.FC<{t: number; a: Attempt}> = ({t, a}) => {
         <Card t={t} from={a.blind!} to={a.blind! + 3.2} color={MEMO} icon={EYE} title="ปิดตา! ใช้เวลาจำไป" value={a.memo!}
           sub="ต่อจากนี้แก้โดยไม่เห็นลูกรูบิกเลย" />
       )}
-      {a.bld ? (
-        <Card t={t} from={a.end + 0.3} to={resultTo} color={EXEC} icon={BOLT} title="แก้เสร็จ! ใช้เวลา execute" value={a.exec!}
+      {MULTI ? null : a.bld ? (
+        <Card t={t} from={a.end + 0.3} to={resultTo} swapOut={MULTI && isLast} color={EXEC} icon={BOLT} title="แก้เสร็จ! ใช้เวลา execute" value={a.exec!}
           sub={<>{a.result == null ? <>ผลครั้งนี้ {b('DNF')}</> : <>รวมทั้งหมด {b(resultText(a))} วินาที</>} (จำ {fmt(a.memo!)} + แก้ {fmt(a.exec!)}){penaltyNote}</>} />
       ) : (
-        <Card t={t} from={a.end + 0.3} to={resultTo} color={resultColor(a)} icon={BOLT}
+        <Card t={t} from={a.end + 0.3} to={resultTo} swapOut={MULTI && isLast} color={resultColor(a)} icon={BOLT}
           title={(MULTI ? `ครั้งที่ ${a.i + 1} ` : '') + (a.result == null ? 'ผลไม่นับ' : 'แก้เสร็จ! ใช้เวลา')} value={a.result} suffix={a.penalty === '+2' ? '+' : ''}
           sub={penaltyNote ?? (MULTI ? `ครั้งที่ ${a.i + 1} จาก ${ATTEMPTS.length}` : EDIT.event ?? '')} />
       )}

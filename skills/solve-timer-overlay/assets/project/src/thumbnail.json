@@ -1,9 +1,10 @@
 {
-  "eventId": "333bf",
+  "eventId": "333",
   "frame": "thumb/frame.png",
-  "srcFaceX": 0.59,
+  "srcFaceX": 0.5,
   "frameX": 0.73,
-  "tag": "3x3 ปิดตา",
-  "time": "49.90",
-  "headline": "แก้รูบิกแบบปิดตา!"
+  "tag": "3x3",
+  "timeLabel": "Ao5",
+  "time": "12.36",
+  "headline": "Vietnam Championship 2026"
 }

@@ -4,7 +4,7 @@ import edit from './edit.json';
 
 export const FPS = 60;
 export type Penalty = '+2' | 'DNF' | null;
-export type Format = 'single' | 'bo3' | 'mo3' | 'ao5';
+export type Format = 'single' | 'bo3' | 'bo5' | 'mo3' | 'ao5';
 type Segment = {src: string; in: number; out: number};
 type RawAttempt = {segment: number; start: number; end: number; blind?: number | null; time?: number | null; penalty?: Penalty};
 export const EDIT = edit as unknown as {event?: string; event_id?: string; format: Format; size?: [number, number]; segments: Segment[]; attempts: RawAttempt[]};
@@ -80,7 +80,7 @@ export const SUMMARY = (() => {
     const ok = rs.filter((r): r is number => r != null);
     value = ok.length ? Math.min(...ok) : null;
   }
-  const label = {ao5: 'Average of 5', mo3: 'Mean of 3', bo3: 'Best of 3', single: 'Single'}[f];
-  const thai = {ao5: 'ค่าเฉลี่ย', mo3: 'ค่าเฉลี่ย', bo3: 'เวลาที่ดีที่สุด', single: 'เวลา'}[f];
+  const label = {ao5: 'Average of 5', mo3: 'Mean of 3', bo3: 'Best of 3', bo5: 'Best of 5', single: 'Single'}[f];
+  const thai = {ao5: 'ค่าเฉลี่ย', mo3: 'ค่าเฉลี่ย', bo3: 'เวลาที่ดีที่สุด', bo5: 'เวลาที่ดีที่สุด', single: 'เวลา'}[f];
   return {value, bracket, label, thai};
 })();
