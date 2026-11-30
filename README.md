@@ -8,7 +8,7 @@ A [Claude Code](https://claude.com/claude-code) skill that adds solve-timer moti
 
 - A running timer that ends exactly on the official scorecard time, with `READY → MEMO/SOLVING → EXECUTION → SOLVED/DNF`
 - BLD memo/execution split cards and a progress bar
-- +2 and DNF penalties
+- +2 and DNF penalties (a DNF still shows the time the timer stopped on, `DNF(9.18)`)
 - A results list and a WCA average/mean/best toast for `single`, `bo3`, `bo5`, `mo3` and `ao5` rounds
 - An end screen appended with a blur-dissolve
 - A matching 1280×720 YouTube thumbnail

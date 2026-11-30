@@ -1,6 +1,6 @@
 {
   "name": "solve-timer-overlay",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Solve-timer motion graphics for speedcubing competition footage: running timer, BLD memo/execution splits, +2/DNF, Ao5/Mo3/Bo3/Bo5 results, end screen and a YouTube thumbnail, without touching the HDR picture.",
   "author": { "name": "CristCuber", "url": "https://github.com/CristCuber" },
   "homepage": "https://github.com/CristCuber/solve-timer-overlay",

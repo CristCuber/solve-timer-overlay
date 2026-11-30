@@ -31,13 +31,13 @@ If the user says "3 attempts" for a BLD event, use `bo3`; "best of 5" / 5 BLD at
 
 - **Timer, top right:**
   - Shows `READY` → `MEMO`/`SOLVING` → `EXECUTION` (BLD) → `SOLVED`/`DNF`.
-  - While running it shows the stackmat reading. At the stop it shows the official result (`4.98+` for +2, `DNF` in red).
+  - While running it shows the stackmat reading. At the stop it shows the official result (`4.98+` for +2; for a DNF, `DNF` in red with the timer's reading beside it in smaller, dimmer type: `DNF(9.18)`).
   - BLD attempts get a memo/execution progress bar. Multi-attempt rounds show `ATTEMPT 2/5`.
   - The box size is fixed for the whole video (see "The approved look"), and it has no event icon.
 - **BLD:**
   - A "ปิดตา! ใช้เวลาจำไป" card for 3.2 s when the blindfold goes down. It then becomes a small "จำ" chip under the timer, and an "แก้" chip joins it at the stop.
   - Single only: at the stop, an "แก้เสร็จ! ใช้เวลา execute" card with the total and the split.
-- **Sighted, single only:** at the stop, an "แก้เสร็จ! ใช้เวลา" card. A +2 explains the raw time plus 2 s, and a DNF says "ผลไม่นับ".
+- **Sighted, single only:** at the stop, an "แก้เสร็จ! ใช้เวลา" card. A +2 explains the raw time plus 2 s. A DNF says "ผลไม่นับ" and still shows the time the timer stopped on, `DNF (9.18 วินาที)`. The BLD single card says "ผลครั้งนี้ DNF · จับเวลาได้ 49.90 วินาที".
 - **Multi-attempt:**
   - No result card after each attempt. The timer shows SOLVED and the time, and the results list at top left fills in as each attempt finishes. Once the round is complete, the ao5 best and worst get brackets.
   - 0.6 s after the last stop, the round toast pops up at bottom left and stays until the end screen: "ค่าเฉลี่ย (Average of 5)", "Mean of 3" or "เวลาที่ดีที่สุด (Best of 3/5)", with all results listed. It must not fade out and come back.
@@ -120,7 +120,7 @@ Run `<skill>/scripts/get_icon.sh <event_id> motion`. It needs network access. If
   "xfade_frames": 45
 }
 ```
-Remove the comments. One attempt per segment. `segment` is the index into `segments`. For a DNF, still give `time` (what the timer showed), so the clock runs and then switches to DNF.
+Remove the comments. One attempt per segment. `segment` is the index into `segments`. For a DNF, still give `time` (what the timer showed): the clock runs, then switches to DNF, and that time stays visible next to every DNF (timer, results list, round toast, single result card), written WCA-style as `DNF(9.18)`. Only a DNF average/mean has no time.
 
 ### 5. Preview before the full render
 The user likes to see the graphics before anything is encoded, especially for a new format or layout. From `motion/`, run:

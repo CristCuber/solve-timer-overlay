@@ -22,14 +22,22 @@ const usePop = (at: number, damping = 13) => {
 };
 
 const resultColor = (a: Attempt) => (a.result == null ? DNF : DONE);
-const resultText = (a: Attempt) => (a.penalty === '+2' ? `${fmtResult(a.result)}+` : fmtResult(a.result));
+// a DNF keeps the time the timer showed, in WCA style: DNF(9.18)
+const resultText = (a: Attempt) =>
+  a.result == null ? `DNF(${fmt(a.raw)})` : a.penalty === '+2' ? `${fmtResult(a.result)}+` : fmtResult(a.result);
+// draws a reading: the time inside a DNF is smaller and dimmer, so DNF stays the headline
+const DnfTime: React.FC<{x: string; size: number}> = ({x, size}) => {
+  const m = /^DNF\((.+)\)$/.exec(x);
+  if (!m) return <>{x}</>;
+  return <>DNF<span style={{fontSize: size, fontWeight: 500, color: '#fff', opacity: 0.75, marginLeft: size * 0.2}}>({m[1]})</span></>;
+};
 
 // Renders every candidate string in one grid cell and shows only `show`, so the cell is always as wide
 // as the widest candidate: the box size is decided up front and never changes as digits are added.
-const Fixed: React.FC<{items: string[]; show: string; style?: React.CSSProperties}> = ({items, show, style}) => (
-  <span style={{display: 'inline-grid', justifyItems: 'end', ...style}}>
+const Fixed: React.FC<{items: string[]; show: string; style?: React.CSSProperties; render?: (x: string) => React.ReactNode}> = ({items, show, style, render}) => (
+  <span style={{display: 'inline-grid', justifyItems: 'end', alignItems: 'baseline', ...style}}>
     {[...new Set([...items, show])].map((x) => (
-      <span key={x} style={{gridArea: '1 / 1', visibility: x === show ? 'visible' : 'hidden'}}>{x}</span>
+      <span key={x} style={{gridArea: '1 / 1', visibility: x === show ? 'visible' : 'hidden'}}>{render ? render(x) : x}</span>
     ))}
   </span>
 );
@@ -50,7 +58,7 @@ const Timer: React.FC<{t: number; a: Attempt}> = ({t, a}) => {
   const pulse = t >= a.start && !done ? 0.25 + 0.75 * (Math.cos((t - a.start) * Math.PI * 2) * 0.5 + 0.5) : 1;
   const intro = usePop(a.segFrom + 0.2, 16);
   const glow = usePop(a.end, 9);
-  // the clock shows the stackmat reading while running, then the official result (+2 / DNF)
+  // the clock shows the stackmat reading while running, then the official result (+2 / DNF with its time)
   const clock = done ? resultText(a) : fmt(el);
   return (
     <div style={{position: 'absolute', top: 61, right: 61, padding: '21px 35px 25px', borderRadius: 23, ...glass,
@@ -66,7 +74,7 @@ const Timer: React.FC<{t: number; a: Attempt}> = ({t, a}) => {
       </div>
       <div style={{display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 24, marginTop: 8}}>
         <div style={{fontSize: 104, fontWeight: 700, color: done && a.result == null ? DNF : '#fff', lineHeight: 1, fontVariantNumeric: 'tabular-nums'}}>
-          <Fixed items={CLOCKS} show={clock} />
+          <Fixed items={CLOCKS} show={clock} render={(x) => <DnfTime x={x} size={48} />} />
         </div>
       </div>
       {a.bld && (
@@ -99,7 +107,9 @@ const Row: React.FC<{a: Attempt; t: number; allDone: boolean}> = ({a, t, allDone
     <div style={{display: 'flex', justifyContent: 'space-between', gap: 40, fontSize: 34, padding: '4px 0',
       opacity: Math.min(1, p * 1.4), transform: `translateX(${(1 - p) * -60}px)`}}>
       <span style={{color: IDLE, fontWeight: 500}}>{a.i + 1}</span>
-      <b style={{fontWeight: 700, color: a.result == null ? DNF : '#fff', fontVariantNumeric: 'tabular-nums', opacity: br ? 0.6 : 1}}>{br ? `(${txt})` : txt}</b>
+      <b style={{fontWeight: 700, color: a.result == null ? DNF : '#fff', fontVariantNumeric: 'tabular-nums', opacity: br ? 0.6 : 1}}>
+        {br && '('}<DnfTime x={txt} size={26} />{br && ')'}
+      </b>
     </div>
   );
 };
@@ -121,7 +131,7 @@ const Results: React.FC<{t: number}> = ({t}) => {
 };
 
 // ---------- big announcement card (lower left) ----------
-const Card: React.FC<{t: number; from: number; to: number; color: string; icon: React.ReactNode; title: string; value: number | null; suffix?: string; sub: React.ReactNode; swapIn?: boolean; swapOut?: boolean; countFrom?: number}> = ({t, from, to, color, icon, title, value, suffix = '', sub, swapIn = false, swapOut = false, countFrom}) => {
+const Card: React.FC<{t: number; from: number; to: number; color: string; icon: React.ReactNode; title: string; value: number | null; dnfTime?: number; suffix?: string; sub: React.ReactNode; swapIn?: boolean; swapOut?: boolean; countFrom?: number}> = ({t, from, to, color, icon, title, value, dnfTime, suffix = '', sub, swapIn = false, swapOut = false, countFrom}) => {
   // swapIn/swapOut: this card replaces (or is replaced by) another in the same spot, so no pop-in / fade-out
   const pop = usePop(from);
   const p = swapIn ? 1 : pop;
@@ -141,6 +151,9 @@ const Card: React.FC<{t: number; from: number; to: number; color: string; icon: 
       <div style={{fontSize: 138, fontWeight: 700, color: value == null ? DNF : '#fff', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums'}}>
         {value == null ? 'DNF' : fmt(countFrom != null ? countFrom + (value - countFrom) * (k - 0.55) / 0.45 : value * k) + suffix}
         {value != null && <small style={{fontSize: 54, fontWeight: 500, opacity: 0.75, marginLeft: 12}}>วินาที</small>}
+        {value == null && dnfTime != null && (
+          <small style={{fontSize: 54, fontWeight: 500, color: '#fff', opacity: 0.75, marginLeft: 16}}>({fmt(dnfTime)} วินาที)</small>
+        )}
       </div>
       <div style={{fontSize: 27, fontWeight: 300, color: '#c5d0de', marginTop: 6}}>{sub}</div>
     </div>
@@ -155,7 +168,7 @@ const b = (x: string) => <b style={{color: '#fff', fontWeight: 700}}>{x}</b>;
 const AttemptGraphics: React.FC<{t: number; a: Attempt}> = ({t, a}) => {
   const isLast = a.i === ATTEMPTS.length - 1;
   const resultTo = MULTI && isLast ? SUMMARY_AT : 1e9; // the summary card takes over in the same spot
-  const penaltyNote = a.penalty === '+2' ? <> (เวลาจริง {fmt(a.raw)} + ปรับ 2 วินาที)</> : a.penalty === 'DNF' ? <> · ไม่นับเวลา (DNF)</> : null;
+  const penaltyNote = a.penalty === '+2' ? <> (เวลาจริง {fmt(a.raw)} + ปรับ 2 วินาที)</> : null;
   return (
     <>
       <Timer t={t} a={a} />
@@ -171,11 +184,11 @@ const AttemptGraphics: React.FC<{t: number; a: Attempt}> = ({t, a}) => {
       )}
       {MULTI ? null : a.bld ? (
         <Card t={t} from={a.end + 0.3} to={resultTo} swapOut={MULTI && isLast} color={EXEC} icon={BOLT} title="แก้เสร็จ! ใช้เวลา execute" value={a.exec!}
-          sub={<>{a.result == null ? <>ผลครั้งนี้ {b('DNF')}</> : <>รวมทั้งหมด {b(resultText(a))} วินาที</>} (จำ {fmt(a.memo!)} + แก้ {fmt(a.exec!)}){penaltyNote}</>} />
+          sub={<>{a.result == null ? <>ผลครั้งนี้ {b('DNF')} · จับเวลาได้ {b(fmt(a.raw))} วินาที</> : <>รวมทั้งหมด {b(resultText(a))} วินาที</>} (จำ {fmt(a.memo!)} + แก้ {fmt(a.exec!)}){penaltyNote}</>} />
       ) : (
         <Card t={t} from={a.end + 0.3} to={resultTo} swapOut={MULTI && isLast} color={resultColor(a)} icon={BOLT}
-          title={(MULTI ? `ครั้งที่ ${a.i + 1} ` : '') + (a.result == null ? 'ผลไม่นับ' : 'แก้เสร็จ! ใช้เวลา')} value={a.result} suffix={a.penalty === '+2' ? '+' : ''}
-          sub={penaltyNote ?? (MULTI ? `ครั้งที่ ${a.i + 1} จาก ${ATTEMPTS.length}` : EDIT.event ?? '')} />
+          title={(MULTI ? `ครั้งที่ ${a.i + 1} ` : '') + (a.result == null ? 'ผลไม่นับ' : 'แก้เสร็จ! ใช้เวลา')} value={a.result} dnfTime={a.raw} suffix={a.penalty === '+2' ? '+' : ''}
+          sub={a.result == null ? 'จับเวลาได้แต่ไม่นับเวลา (DNF)' : penaltyNote ?? (MULTI ? `ครั้งที่ ${a.i + 1} จาก ${ATTEMPTS.length}` : EDIT.event ?? '')} />
       )}
     </>
   );

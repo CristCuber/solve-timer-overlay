@@ -7,7 +7,7 @@
       "name": "solve-timer-overlay",
       "source": "./",
       "description": "Solve-timer motion graphics for speedcubing competition footage (timer, BLD splits, Ao5/Mo3, end screen, thumbnail).",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "category": "media"
     }
   ]
